@@ -1,0 +1,20 @@
+=== LoyalAI/Loyal-Puli-30B @ c3f0671a235f6a97c7be62a547ed7cb2117b607a ===
+abs(d) [min, med, max]: [ 0.15710449  1.08007812 23.15625   ] negative_frac: 0.49624399038461536
+r median: 0.00601959228515625 s [min, med, max]: [117. 136. 155.]
+zero_frac: 0.43296751609215367 active/256 [P5, P50, P95]: [131. 145. 160.]
+gain_hist [0.62, 0.86, 1.12, 1.48]: [0.07331027 0.35694005 0.43627167 0.13347802]
+strip_gain_to_g256_rse: 0.04803977905858804
+strip_gain_to_g128_rse: 0.042421024475507926
+layer  0 max|d|: q=23.156 o=2.715 down=1.851 | sign_match(q,k)=1.0000 corr(|q|,|k|)=0.9944 | sign_match(fg,fu)=1.0000 corr(|fg|,|fu|)=0.9410
+layer 25 max|d|: q=1.264 o=3.434 down=1.489 | sign_match(q,k)=1.0000 corr(|q|,|k|)=0.7146 | sign_match(fg,fu)=1.0000 corr(|fg|,|fu|)=0.9282
+layer 51 max|d|: q=1.257 o=5.469 down=1.559 | sign_match(q,k)=1.0000 corr(|q|,|k|)=0.6807 | sign_match(fg,fu)=1.0000 corr(|fg|,|fu|)=0.9737
+=== LoyalAI/Loyal-Puli-1.5-30B @ 0a1513241ed08e53fcc3e6695f7bb0b69249c4a4 ===
+abs(d) [min, med, max]: [0.16088867 1.16308594 2.00195312] negative_frac: 0.49624399038461536
+r median: 0.005916595458984375 s [min, med, max]: [118. 137. 163.]
+zero_frac: 0.4316141055180476 active/256 [P5, P50, P95]: [131. 146. 160.]
+gain_hist [0.62, 0.86, 1.12, 1.48]: [0.07435491 0.35968487 0.43493007 0.13103016]
+strip_gain_to_g256_rse: 0.046951497990327495
+strip_gain_to_g128_rse: 0.042340000533114874
+layer  0 max|d|: q=2.002 o=3.533 down=11.297 | sign_match(q,k)=1.0000 corr(|q|,|k|)=0.9862 | sign_match(fg,fu)=1.0000 corr(|fg|,|fu|)=0.9715
+layer 25 max|d|: q=1.461 o=6.141 down=1.384 | sign_match(q,k)=1.0000 corr(|q|,|k|)=0.7435 | sign_match(fg,fu)=1.0000 corr(|fg|,|fu|)=0.9426
+layer 51 max|d|: q=1.414 o=7.578 down=1.925 | sign_match(q,k)=1.0000 corr(|q|,|k|)=0.6041 | sign_match(fg,fu)=1.0000 corr(|fg|,|fu|)=0.9680

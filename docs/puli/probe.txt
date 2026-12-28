@@ -1,0 +1,32 @@
+=== Block Hadamard H1024 (6 slices x 256 rows) ===
+Dynamic zero fraction mean: 43.99%
+Scheme                                Weight_MSE(%)   Act_Hessian_MSE(%)
+1_g256_fp16                                 20.7634              29.9906
+2_g256_fp16+gain                            19.5720              28.1443
+3_g128_fp16                                 20.6524              29.7802
+4_g128_log8                                 20.6579              29.7457
+5_g128_fp16+gain                            19.5360              28.7623
+6_g128_log8+gain                            19.5416              28.7791
+7_g256_fp16_Hrefit                          24.1631               7.3436
+8_g128_log8+gain_Hrefit                     22.9044               6.3887
+9_g128_log8+gain_dyn                        16.8983              24.7606
+10_g128_log8+gain_dyn_Hrefit                19.7165               5.5409
+
+=== Block Hadamard H512 (6 slices x 256 rows) ===
+Dynamic zero fraction mean: 43.98%
+Scheme                                Weight_MSE(%)   Act_Hessian_MSE(%)
+1_g256_fp16                                 20.7716              29.5814
+2_g256_fp16+gain                            19.5782              27.2110
+3_g128_fp16                                 20.6607              29.3072
+4_g128_log8                                 20.6662              29.3476
+5_g128_fp16+gain                            19.5431              26.9802
+6_g128_log8+gain                            19.5487              27.0060
+7_g256_fp16_Hrefit                          24.2532               7.5660
+8_g128_log8+gain_Hrefit                     22.9145               6.4956
+9_g128_log8+gain_dyn                        16.9078              25.9206
+10_g128_log8+gain_dyn_Hrefit                19.8025               5.5491
+11_d_shared(x^-0.5)+H512_dyn                20.2303               6.2422
+12_d_shared(x^-0.5)+H512_dyn_Hrefit         23.2582               4.3532
+11_d_CS(w^0.5/x^0.5)+H512_dyn               20.1981               6.1923
+12_d_CS(w^0.5/x^0.5)+H512_dyn_Hrefit        23.2326               4.3307
+
