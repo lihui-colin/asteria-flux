@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>每组三值权重的非零数与误差</title>
+<style>
+*{box-sizing:border-box}
+body{background:#f1f5f7;color:#183248;margin:0;font:16px/1.65 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:950px;margin:auto;padding:4vh 18px 32px}
+header,.bar,.scale{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(22px,3vw,30px);line-height:1.3;margin:8px 0 18px}
+small,.muted{color:#526879;font-size:14px} .tag{letter-spacing:.12em;color:#006b68;font-size:13px;font-weight:700}
+section{background:white;padding:22px;border:1px solid #d9e4e9;border-radius:15px}
+select,button{font:inherit;color:inherit;background:white;padding:5px 12px;border-radius:8px;border:1px solid #b5c8d2;cursor:pointer}
+button:hover,button[aria-pressed=true]{background:#e0f5f3;border-color:#007571;color:#005853}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:20px 0 12px}
+.grid div{background:#f2f6f8;padding:10px 14px;border-radius:9px}
+.grid strong{display:block;font-size:clamp(19px,3vw,27px)}
+.grid div:first-child{background:#e5f6f2;color:#005d5d}
+svg{width:100%;display:block;overflow:visible;cursor:crosshair;touch-action:pan-y}
+input{width:100%;margin:12px 0;accent-color:#007574;cursor:pointer}
+label{font-weight:600}.scale{font-size:13px;color:#526879}
+p{margin:10px 0 0} #explain{border-top:1px solid #dbe5e9;margin-top:18px;padding-top:12px}
+.foot{font-size:14px;color:#465e70;margin:14px 4px}
+@media(max-width:650px){.grid{grid-template-columns:1fr 1fr}main{padding:20px 10px}section{padding:13px}
+ .bar{gap:6px}button,select{padding:5px 8px;font-size:14px}.grid div{padding:9px}.grid small{font-size:13px}}
+</style>
+<main>
+<header><span class="tag">ASTERIA FLUX · TQ1_0</span><small>Qwen3.8-27B　/　BF16 直接取整</small></header>
+<h1>每组保留多少个非零权重？</h1>
+<section>
+<div class="bar">
+  <label for="family">投影范围　<select id="family"><option value="total">全部投影</option></select></label>
+  <span id="count" class="muted"></span>
+</div>
+<div class="grid" aria-live="polite">
+  <div><small>每组非零数 k</small><strong id="active"></strong></div>
+  <div><small>零值占比</small><strong id="zeros"></strong></div>
+  <div><small>相对均方误差</small><strong id="mse"></strong></div>
+  <div><small>每组存储</small><strong id="size"></strong></div>
+</div>
+<div class="bar">
+  <small>纵轴为相对均方误差，越低越好</small>
+  <button id="zoom" type="button"></button>
+</div>
+<svg id="chart" role="img" aria-label="误差随每组非零值数量的变化"></svg>
+<div class="scale"><span id="lo"></span><label for="k">拖动选择每组非零数</label><span id="hi"></span></div>
+<input id="k" type="range" step="1" min="1" max="256" value="172">
+<div class="bar"><button type="button" id="best"></button><button type="button" id="baseline"></button></div>
+<p id="explain"></p>
+<p id="adaptive" class="muted"></p>
+</section>
+<div class="foot">对每组旋转后的 256 个权重，保留绝对值最大的 k 项并拟合 FP16 尺度。总误差为残差平方和除以浮点权重平方和。每组固定使用 52 字节码字和 2 字节尺度。这里没有进行激活校准、蒸馏或任务评分。</div>
+</main>
+<script id="data" type="application/json">__SWEEP__</script>
+<script>
+const el=id=>document.getElementById(id), data=JSON.parse(el("data").textContent);
+const labels={attn:"注意力输入",out:"注意力输出",mlp:"FFN gate 与 up",down:"FFN down"};
+for(const name of Object.keys(data.families)) el("family").add(new Option(labels[name]||name,name));
+let zoom=true, k=data.active;
+const chart=el("chart"), slider=el("k"), teal="#006e6c";
+const row=()=>data.families[el("family").value]||data.total;
+function node(tag,attrs,text){
+  const n=document.createElementNS("http://www.w3.org/2000/svg",tag);
+  for(const [key,value] of Object.entries(attrs)) n.setAttribute(key,value);
+  if(text!==undefined)n.textContent=text;
+  chart.append(n);
+}
+function draw(){
+  const d=row(), a=d.relative_mse_by_k, best=d.best_fixed_k, base=data.active;
+  const left=zoom?96:1,right=zoom?208:data.group;
+  slider.min=left;slider.max=right;slider.value=k;
+  const W=Math.max(272,Math.round(chart.clientWidth)), H=260,L=49,R=W-15;
+  const visible=a.slice(left-1,right), low=Math.min(...visible),high=Math.max(...visible);
+  const gap=Math.max(.01,high-low)*.12,y0=Math.max(0,low-gap),y1=high+gap;
+  const X=i=>L+(R-L)*(i-left)/(right-left),Y=v=>22+197*(y1-v)/(y1-y0);
+  chart.setAttribute("viewBox","0 0 "+W+" "+H); chart.replaceChildren();
+  for(let i=0;i<=4;i++){
+    const v=y0+(y1-y0)*i/4,y=Y(v);
+    node("path",{d:"M"+L+" "+y+"H"+R,stroke:"#dce7ea"});
+    node("text",{x:L-6,y:y+4,"font-size":12,fill:"#526879","text-anchor":"end"},v.toFixed(3));
+    const z=Math.round(left+(right-left)*i/4);
+    node("text",{x:X(z),y:241,"font-size":12,fill:"#526879","text-anchor":"middle"},z);
+  }
+  node("polyline",{points:visible.map((v,i)=>X(i+left)+","+Y(v)).join(" "),fill:"none",stroke:teal,"stroke-width":2.6});
+  for(const [z,c] of [[best,"#3556a8"],[base,"#ab510c"],[k,teal]]){
+    if(z<left||z>right)continue;
+    node("path",{d:"M"+X(z)+" 22V219",stroke:c,"stroke-dasharray":"4 4",opacity:.7});
+    node("circle",{cx:X(z),cy:Y(a[z-1]),r:z===k?6:4,fill:c,stroke:"white","stroke-width":1.5});
+  }
+  chart.onclick=ev=>{const rect=chart.getBoundingClientRect();
+    choose(Math.round(left+(right-left)*Math.max(0,Math.min(1,((ev.clientX-rect.left)*W/rect.width-L)/(R-L)))));};
+  const mse=a[k-1],reduction=mse>0?(1-a[best-1]/mse)*100:0;
+  el("active").textContent=k+" / "+data.group;
+  el("zeros").textContent=(100*(1-k/data.group)).toFixed(2)+"%";
+  el("size").textContent=data.bytes+" 字节";
+  el("mse").textContent=mse.toFixed(5);
+  el("count").textContent=d.groups.toLocaleString("en-US")+" 组";
+  el("lo").textContent=left;el("hi").textContent=right;
+  el("zoom").textContent=zoom?"显示 1–256":"放大 96–208";
+  el("best").textContent="最低误差 · "+best;
+  el("baseline").textContent="主实验 · "+base;
+  el("best").setAttribute("aria-pressed",k===best);
+  el("baseline").setAttribute("aria-pressed",k===base);
+  el("explain").textContent="统一使用 k = "+best+" 时误差最低，为 "+a[best-1].toFixed(5)+"。"+
+    (k===best?"当前已选中该设置。":"从当前选择切换到该值，误差可下降 "+reduction.toFixed(2)+"%。");
+  el("adaptive").textContent="若各组单独选 k，直接取整误差为 "+d.adaptive_relative_mse.toFixed(5)+"。其中 "+
+    d.adaptive_k_histogram[k-1].toLocaleString("en-US")+" 组选择了 k = "+k+"。";
+}
+function choose(n){k=n;if(n<96||n>208)zoom=false;draw();}
+el("zoom").onclick=()=>{zoom=!zoom;if(zoom&&(k<96||k>208))k=data.active;draw();};
+el("best").onclick=()=>choose(row().best_fixed_k);
+el("baseline").onclick=()=>choose(data.active);
+slider.oninput=()=>choose(Number(slider.value));
+el("family").onchange=draw;
+window.addEventListener("resize",draw);
+draw();
+</script>
+</html>

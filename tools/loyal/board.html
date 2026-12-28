@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; font-src data:">
+<title>三值模型逐题对照 · ASTERIA Flux</title>
+<style>
+:root {color-scheme:light;--ink:#152a35;--sub:#49616b;--muted:#62747e;--line:#d6e0e2;--positive:#096e61;--negative:#a13d32;--accent:#146d86}
+* {box-sizing:border-box}body{margin:0;background:#f4f7f7;color:var(--ink);font:15px/1.6 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main,header>div{max-width:1100px;margin:auto;padding:0 28px}header{background:#102d39;color:#fff;border-bottom:4px solid #5aaf9f;padding:24px 0 26px}
+header>div{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+small{color:#ace0d4;letter-spacing:1.5px;font-size:12px;font-weight:650}h1{font-size:clamp(23px,3.3vw,32px);margin:4px 0 0;line-height:1.4}header p{margin:0;color:#d1e2e4;text-align:right;font-size:14px}
+h2{font-size:19px;margin:0}p{margin:5px 0 12px;color:var(--sub)}nav{display:flex;flex-wrap:wrap;gap:6px;padding:22px 0 14px}
+button,select,input{color:var(--ink);background:white;border:1px solid #b5c8ce;border-radius:7px;font:inherit;padding:7px 12px;min-height:39px;max-width:100%}
+button,select{cursor:pointer}button[aria-pressed=true]{background:#126751;color:#fff;border-color:#126751}button:disabled{opacity:.48;cursor:default}
+button:hover:not([disabled]){border-color:#11745c}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #48a991;outline-offset:2px}
+section{background:white;border:1px solid var(--line);border-radius:13px;margin:0 0 16px;padding:20px 24px}
+.top{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:30px}
+.row{display:grid;align-items:center;grid-template-columns:85px minmax(58px,1fr) 58px 85px;gap:9px;margin-top:13px;font-size:14px}
+.row strong,.row span{white-space:nowrap}.row strong{text-align:right}.num{font-size:13px;color:var(--muted);text-align:right}
+.track{height:14px;border-radius:3px;background:#edf2f3;overflow:hidden}.bar{background:#5b7a8b;height:100%;border-radius:3px}
+.row[data-model="agent"] .bar{background:#09816d}.row[data-model="loyal"] .bar{background:#756599}
+.row[data-model="ptq"] .bar{background:#af7556}.row[data-model="student"] .bar{background:#316594}
+.side{padding-left:28px;border-left:1px solid var(--line)}.controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+label{font-size:14px;color:var(--sub)}label select{margin-left:6px}.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:17px 0 12px}
+.tiles div{background:#f3f6f6;padding:12px 10px;border-radius:8px;font-size:13px;color:var(--sub)}.tiles b{display:block;font-size:23px;line-height:1.4;color:var(--ink);font-weight:680}
+.tiles div:first-child b,.pos{color:var(--positive)}.tiles div:nth-child(2) b,.neg{color:var(--negative)}
+.hint,footer{color:var(--sub);font-size:13px}.hint{margin:12px 0 0}footer{padding:2px 4px 24px}
+.head,.pagination{display:flex;justify-content:space-between;gap:9px;flex-wrap:wrap;align-items:center}.pagination{margin-top:14px}.pagination div{display:flex;gap:8px}
+#filters{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:13px 0 16px}#filters button{min-height:34px;padding:5px 11px;font-size:14px}
+.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px;white-space:nowrap;text-align:center}
+td,th{border-bottom:1px solid #e3e9eb;padding:8px}th{background:#edf3f4;color:#304954;font-weight:600}
+td:first-child,th:first-child{text-align:left;padding-left:12px}td:first-child{font:13px ui-monospace,monospace;color:#435963}
+td.pos{font-weight:600}td.neg{color:#93503e}tr:hover td{background:#f4f8f6}
+@media(max-width:880px){.top{grid-template-columns:1fr;gap:20px}.side{border:0;border-top:1px solid var(--line);padding:16px 0 0}header p{text-align:left}}
+@media(max-width:540px){main,header>div{padding:0 12px}section{padding:15px 12px}.row{grid-template-columns:76px 1fr 49px 69px;gap:5px;font-size:13px}
+.num{font-size:12px}nav button,select{padding:6px 9px;font-size:14px}header{padding:18px 0}.tiles b{font-size:20px}.tiles div{padding:8px}label select{margin-left:3px}td,th{padding:7px 10px}}
+</style>
+</head>
+<body>
+<header><div><div><small>ASTERIA FLUX　/　QWEN3.8-27B</small><h1>三值量化与能力恢复</h1></div><p>逐题对照　·　独立本地评测<br>64 层文本主干　/　每 256 项保留 172 项</p></div></header>
+<main>
+<nav id="tasks" aria-label="选择任务"></nav>
+<section id="comparison" hidden>
+<h2 id="candidate"></h2>
+<p>表中差值按三值候选减去 Loyal 计算，单位为百分点。每行采用完整计分集，切换下方子集只会更新逐题对比。</p>
+<div class="tablewrap"><table><thead><tr><th>任务</th><th>题数</th><th>Loyal</th><th>三值候选</th><th>差值</th><th>配对 95% 区间</th></tr></thead>
+<tbody id="overview"></tbody></table></div>
+</section>
+<section>
+<div class="head"><h2 id="title"></h2><select id="group" aria-label="子集"></select></div>
+<p id="protocol"></p>
+<div class="top">
+<div id="scores"></div>
+<div class="side">
+<h2>相同题目上的变化</h2>
+<div class="controls"><label>基准<select id="left"></select></label><label>对比<select id="right"></select></label></div>
+<div class="tiles" aria-live="polite"><div>新增通过<b id="won"></b></div><div>新增失败<b id="lost"></b></div><div>净增百分点<b id="delta"></b></div></div>
+<p class="hint" id="recovery"></p>
+</div>
+</div>
+</section>
+<section>
+<div class="head"><h2>逐题查看</h2><input id="query" placeholder="搜索题号" aria-label="搜索题号" type="search"></div>
+<div id="filters" role="group" aria-label="筛选题目"></div>
+<div class="tablewrap" tabindex="0"><table><thead id="columns"></thead><tbody id="rows"></tbody></table></div>
+<div class="pagination"><span id="page" aria-live="polite"></span><div><button id="prev">上一页</button><button id="next">下一页</button></div></div>
+</section>
+<footer>各任务单独计分。分数条以 100% 为满格。切换子集会更新所有统计，搜索和筛选只影响逐题表。仅展示已有成对测量的模型，缺少测量的模型不填零。完整协议、置信区间和文件哈希见实验记录。</footer>
+</main>
+<script type="application/json" id="data">__RESULTS__</script>
+<script>
+'use strict';
+const data = JSON.parse(document.getElementById('data').textContent);
+const el = id => document.getElementById(id);
+const make = (kind, text, className) => {
+  const element = document.createElement(kind);
+  if (text !== undefined) element.textContent = text;
+  if (className) element.className = className;
+  return element;
+};
+if (data.candidate) {
+  el('comparison').hidden=false;
+  el('candidate').textContent=data.candidate+' · SHA-256 '+data.model_sha256.slice(0,12);
+  el('candidate').title=data.model_sha256;
+  const percent=x=>(100*x).toFixed(2);
+  for(const entry of Object.values(data.tasks)) {
+    const r=entry.comparison;
+    const tr=make('tr');
+    const cells=[entry.label,r.n,percent(r.reference_passed/r.n)+'%',percent(r.candidate_passed/r.n)+'%',
+      (r.delta>0?'+':'')+percent(r.delta),'['+r.ci95.map(percent).join(', ')+']'];
+    for(const v of cells) tr.append(make('td',v));
+    el('overview').append(tr);
+  }
+}
+const reasons = {state:'状态不符',response:'缺少返回',no_call:'漏调',unwanted_call:'误调',step_limit:'步数耗尽',limit:'生成上限',
+  format:'格式错误',context:'上下文上限',function:'函数错误',arguments:'参数错误'};
+const variants = {bfcl:[['simple_','单函数'],['multiple_','函数选择'],['irrelevance_','无关工具']],aime:[['2025-','2025 年'],['2026-','2026 年']],
+  when:[['/tool_call','应调用'],['/request_for_info','应追问'],['/cannot_answer','无法完成']]};
+const size = 15;
+let task, tags, selected, filter = 'all', page = 0, filters, depth = 0;
+const hit=(key,i)=>depth?Number(task.values[key][i].completed>=depth):task.values[key][i].pass;
+function switchTask(key) {
+  task=data.tasks[key];
+  tags=Object.keys(task.values);
+  for(const b of el('tasks').children) b.setAttribute('aria-pressed',b.value===key);
+  el('protocol').textContent=task.note;
+  el('group').replaceChildren(new Option(task.max_turns?'整题完成':'全部子集',''));
+  for(const [prefix,label] of variants[key]||[]) el('group').add(new Option(label,prefix));
+  for(let k=1;k<=task.max_turns;k++) el('group').add(new Option('连续通过前 '+k+' 轮',String(k)));
+  el('group').hidden=!variants[key]&&!task.max_turns;
+  for(const id of ['left','right']){
+    const previous=el(id).value;
+    el(id).replaceChildren(...tags.map(t=>new Option(data.models[t],t)));
+    const preferred=id==='left'?(data.recovery?.before||'student'):(data.recovery?.after||'agent');
+    el(id).value=tags.includes(previous)?previous:tags.includes(preferred)?preferred:id==='left'?tags[0]:tags.at(-1);
+  }
+  if(el('left').value===el('right').value) el('right').value=tags.find(t=>t!==el('left').value);
+  el('query').value='';
+  const tr=make('tr');
+  for(const title of ['题号',...tags.map(k=>data.models[k])]) tr.append(make('th',title));
+  el('columns').replaceChildren(tr);
+  recompute();
+}
+function recompute(){
+  const a=el('left').value,b=el('right').value;
+  const category=el('group').value;
+  depth=task.max_turns?Number(category):0;
+  el('protocol').textContent=depth?('只统计至少有 '+depth+' 轮的任务。须从首轮连续通过到第 '+depth+' 轮，提前失败也计入分母。失败格中的数字是首个失败轮次。'):task.note;
+  selected=task.keys.map((k,i)=>i).filter(i=>depth?task.values[a][i].turns>=depth:
+    category.startsWith('/')?task.keys[i].endsWith(category):task.keys[i].startsWith(category));
+  const count=selected.length;
+  el('title').textContent=task.label+'　·　'+count.toLocaleString('en-US')+' 题';
+  el('scores').replaceChildren();
+  for(const tag of tags){
+    const score=selected.reduce((s,i)=>s+hit(tag,i),0);
+    const row=make('div',undefined,'row');row.dataset.model=tag;
+    const track=make('div',undefined,'track'),bar=make('div',undefined,'bar');
+    bar.style.width=(score/count*100)+'%';track.append(bar);
+    row.append(make('span',data.models[tag]),track,make('strong',(100*score/count).toFixed(1)+'%'),make('span',score+' / '+count,'num'));
+    el('scores').append(row);
+  }
+  filters={all:['全部',()=>true],gain:['新增通过',i=>!hit(a,i)&&hit(b,i)],loss:['新增失败',i=>hit(a,i)&&!hit(b,i)],
+    both:['都通过',i=>hit(a,i)&&hit(b,i)],neither:['都失败',i=>!hit(a,i)&&!hit(b,i)]};
+  const sum=fn=>selected.filter(fn).length;
+  const win=sum(filters.gain[1]),loss=sum(filters.loss[1]);
+  el('won').textContent=win;
+  el('lost').textContent=loss;
+  el('delta').textContent=(win>loss?'+':'')+((win-loss)*100/count).toFixed(1);
+  const {before,after}=data.recovery||{before:'ptq',after:'agent'};
+  if(tags.includes(before)&&tags.includes('bf16')&&tags.includes(after)){
+    const dropped=i=>hit('bf16',i)&&!hit(before,i);
+    filters.restored=['已恢复',i=>dropped(i)&&hit(after,i)];
+    filters.missing=['仍未过',i=>dropped(i)&&!hit(after,i)];
+    el('recovery').textContent='浮点通过且仅校准未通过的 '+sum(dropped)+' 题中，'+data.models[after]+'恢复了 '+sum(filters.restored[1])+' 题。这两项筛选固定以浮点和仅校准为参照。';
+  }else{
+    el('recovery').textContent='按基准模型和对比模型的逐题通过情况配对计算。百分点变化以当前子集的全部题目为分母。';
+  }
+  el('filters').replaceChildren();
+  for(const [k,[label,fn]] of Object.entries(filters)){
+    const button=make('button',label+' '+sum(fn));button.value=k;
+    button.onclick=()=>{filter=k;page=0;draw();};
+    el('filters').append(button);
+  }
+  page=0;filter='all';draw();
+}
+function draw(){
+  const query=el('query').value.toLowerCase().trim();
+  for(const b of el('filters').children) b.setAttribute('aria-pressed',b.value===filter);
+  const items=selected.filter(i=>task.keys[i].toLowerCase().includes(query)&&filters[filter][1](i));
+  const start=page*size,end=Math.min(items.length,start+size);
+  el('rows').replaceChildren();
+  for(const i of items.slice(start,end)){
+    const tr=make('tr');tr.append(make('td',task.keys[i]));
+    for(const tag of tags){
+      const row=task.values[tag][i];
+      const cause=reasons[row.failure]||'未过';
+      const passed=hit(tag,i);
+      const text=passed?'通过':row.completed===undefined?cause:(row.completed+1)+' · '+cause;
+      const td=make('td',text,passed?'pos':'neg');
+      if(row.turns) td.title='完成 '+row.completed+' / '+row.turns+' 轮，调用 '+row.calls+' 次';
+      tr.append(td);
+    }
+    el('rows').append(tr);
+  }
+  el('page').textContent=items.length?(start+1)+'–'+end+' / '+items.length+' 题':'没有匹配的题目';
+  el('prev').disabled=!page;el('next').disabled=end>=items.length;
+}
+for(const [key,entry] of Object.entries(data.tasks)){
+  const button=make('button',entry.label);button.value=key;button.onclick=()=>switchTask(key);el('tasks').append(button);
+}
+el('group').onchange=recompute;
+for(const id of ['left','right']) el(id).onchange=()=>{
+  const other=el(id==='left'?'right':'left');
+  if(other.value===el(id).value) other.value=tags.find(t=>t!==el(id).value);
+  recompute();
+};
+el('query').oninput=()=>{page=0;draw();};
+el('prev').onclick=()=>{page--;draw();};
+el('next').onclick=()=>{page++;draw();};
+switchTask(Object.keys(data.tasks)[0]);
+</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+This standalone PyTorch implementation follows the architecture, parameter naming
+and numerical conventions of Hugging Face Transformers 5.27.1 Qwen3.5:
+https://github.com/huggingface/transformers/tree/v5.27.1/src/transformers/models/qwen3_5
+
+Reference copyright: Copyright 2025 The Qwen Team and The HuggingFace Inc. team.
+Reference license: Apache License, Version 2.0 (included in LICENSE).
+
+ASTERIA modifications: independent JSON configuration and nn.Module classes;
+no Transformers runtime dependency; explicit output gate selection; uncached
+PyTorch recurrence, model construction and architecture manifest export.

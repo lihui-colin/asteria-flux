@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Qwen3.8-27B 三值模型实验对照</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f8;color:#122c38;font:15px/1.6 system-ui,sans-serif}
+main{max-width:1240px;margin:3rem auto;padding:0 22px}h1{font-size:clamp(24px,3vw,36px);margin:0}
+.lead{font-size:13px;font-weight:700;color:#156258;letter-spacing:.12em}p{max-width:64em}
+section,footer{display:flex;align-items:center;flex-wrap:wrap;gap:14px;margin:20px 0}
+input,select{padding:.6em .9em;border-radius:6px;border:1px solid #a8b9c2;background:white;font:inherit;max-width:100%}
+label{font-weight:500}#count{margin-left:auto;color:#435766}
+.wrap{border:1px solid #d5dfe3;background:white;overflow:auto;border-radius:10px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;min-width:910px}
+th,td{border-bottom:1px solid #e0e7eb;padding:13px 10px;text-align:center}
+thead{background:#16313b;color:white}thead small{color:#c2d8e0}thead th{min-width:110px}
+th:first-child{text-align:left;max-width:295px;overflow-wrap:anywhere;padding-left:16px;font-size:14px}
+tbody tr:last-child>*{border:0}tr:hover td,tr:hover th{box-shadow:inset 0 0 0 100px #4e91ac0c}
+small{display:block;font-size:12px;font-weight:500;color:#4c6370}a{text-decoration:underline;text-underline-offset:3px;color:inherit}
+td a,td b{font-weight:650}td small{color:inherit}.within,.passed{background:#e4f5ef;color:#085946}
+.above{background:#e5effd;color:#174e8a}.below{background:#ffefdf;color:#8d3b09}.na{color:#91a0a7}
+.link{color:#0b595c}footer span{padding:3px 10px;border-radius:4px}button{border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+button:hover{text-decoration:underline}code{font-size:12px}details{margin-top:18px}summary{cursor:pointer}
+@media(max-width:680px){main{padding:0 12px;margin:20px auto}input{width:100%}label{display:block}#count{margin-left:0}}
+</style>
+<main>
+<div class="lead">QWEN3.8-27B　/　BF16 → TQ1_0</div>
+<h1>独立三值模型与 Loyal 的任务对照</h1>
+<p>每行对应一份 GGUF。数字为通过题数，下方列出相对 Loyal 的百分点差和超出范围的题数。五项都在 ±5 个百分点内才通过。点击表头按通过数排序，点击分数查看对应记录。</p>
+<section>
+<label>筛选模型　<input id="query" type="search" placeholder="模型名或文件哈希"></label>
+<select id="filter" aria-label="验收状态"><option value="">所有记录</option><option value="full">完成五项验收</option><option value="passed">五项通过</option><option value="floor">五项均未低于下限</option><option value="controls">单项对照</option></select>
+<output id="count"></output>
+</section>
+<div class="wrap"><table><thead><tr id="head"><th>模型与 SHA-256 前缀</th><th>验收结果<small>范围内项数 / 已测项</small></th></tr></thead><tbody id="body"></tbody></table></div>
+<footer><span class="within">在范围内</span><span class="above">高于上限</span><span class="below">低于下限</span><span class="na">— 未评测</span><a class="link" href="trials.json">下载统计与配对区间</a></footer>
+<details><summary>评测口径和模型名</summary>
+<p>表头为 Loyal 通过数和分母。IFEval 取严格整题，GSM8K 取严格答案，Agent 对所有轨迹执行重放。When2Call 固定排除 12 个请求。单项对照没有五项合并结论。“五项均未低于下限”只筛选有完整验收报告的模型，超过上限的项目仍计为未通过。实验期间反复使用该测试集。</p>
+<p>h 表示旋转块宽，balanced 表示按激活能量均衡重排。默认每组 172 个非零值，k139 每组 139 个。q 为通用训练步数，tools 为专项训练日程，s 为实际使用的专项快照。指令抽样、字面量监督和仅监督助手回复分别记为 instructions、literals 和 responses。</p>
+<a href="../../independent.md">查看训练方案及复核命令</a></details>
+</main>
+<script id="data" type="application/json">TRIAL_DATA</script>
+<script>
+const byId=id=>document.getElementById(id), data=JSON.parse(byId('data').textContent)
+const names={ifeval:'IFEval',bfcl:'BFCL',agent:'Agent',gsm8k:'GSM8K',when:'When2Call'}
+const statuses={passed:'五项通过',failed:'未通过',partial:'单项对照',controls:'单项对照'}
+const full=r=>['passed','failed'].includes(r.status)
+let sortKey='', desc=true
+for(const [key,[n,ref]] of Object.entries(data.targets)){
+ const th=document.createElement('th')
+ th.innerHTML='<button>'+names[key]+' ↕</button><small>Loyal '+ref+' / '+n+'</small>'
+ th.querySelector('button').onclick=()=>{desc=key===sortKey?!desc:true;sortKey=key;draw()}
+ byId('head').append(th)
+}
+function draw(){
+ const q=byId('query').value.toLowerCase().trim(), filter=byId('filter').value
+ const rows=data.models.filter(r=>(r.candidate+' '+r.model_sha256).toLowerCase().includes(q)
+   &&(!filter||filter===r.status||(filter==='full'&&full(r))||(filter==='controls'&&!full(r))
+     ||(filter==='floor'&&full(r)&&Object.values(r.tasks).every(t=>t.gap_questions>=0))))
+ if(sortKey) rows.sort((a,b)=>{
+  const x=a.tasks[sortKey]?.passed,y=b.tasks[sortKey]?.passed
+  return x==null||y==null?Number(x==null)-Number(y==null):(desc?y-x:x-y)
+ })
+ byId('count').textContent=rows.length+' / '+data.models.length+' 份模型'
+ byId('body').replaceChildren()
+ for(const r of rows){
+  const tag=r.candidate,tr=document.createElement('tr')
+  const entry=full(r)?'<a class="link" href="'+tag+'/board.html">'+tag+'</a>':tag
+  tr.innerHTML='<th scope="row">'+entry+'<small title="'+r.model_sha256+'"><code>'+r.model_sha256.slice(0,16)+'</code></small></th>'
+   +'<td class="'+r.status+'">'+statuses[r.status]+'<small>'+r.within+' / '+Object.keys(r.tasks).length+'</small></td>'
+  for(const key of Object.keys(data.targets)){
+   const c=r.tasks[key],td=document.createElement('td')
+   if(c){
+    const path=full(r)?tag+'/alignment.json':'controls/tasks/'+key+'/'+tag+'.paired.json'
+    td.className=c.band
+    td.innerHTML='<a href="'+path+'">'+c.passed+'</a><small>'+(c.delta>0?'+':'')+(c.delta*100).toFixed(2)+'</small>'
+    if(c.gap_questions){
+     const gap=document.createElement('small')
+     gap.textContent=(c.gap_questions>0?'超上限 ':'距下限 ')+Math.abs(c.gap_questions)+' 题'
+     td.append(gap)
+    }
+    td.title='配对 95% 区间 ['+c.ci95.map(x=>(x*100).toFixed(2)).join(', ')+'] 个百分点'
+   }else{td.className='na';td.textContent='—'}
+   tr.append(td)
+  }
+  byId('body').append(tr)
+ }
+}
+byId('filter').onchange=byId('query').oninput=draw
+draw()
+</script>
+</html>

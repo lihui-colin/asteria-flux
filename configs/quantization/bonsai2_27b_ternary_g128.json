@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "name": "bonsai2_qwen3_8_27b_ternary_g128",
+  "status": "reference_only_not_yet_consumed_by_training",
+  "architecture": "qwen3_5_text",
+  "reference": {
+    "repo_id": "prism-ml/Ternary-Bonsai-2-27B-gguf",
+    "revision": "839bd57023c1558945afea70a74fa83c054f35f9",
+    "file": "Ternary-Bonsai-2-27B-PQ2_0.gguf",
+    "inspection": "GGUF metadata and all tensor headers; weight payload not downloaded"
+  },
+  "weight_quantization": {
+    "scheme": "symmetric_ternary",
+    "values": [
+      -1,
+      0,
+      1
+    ],
+    "group_size": 128,
+    "group_axis": -1,
+    "scale_storage_dtype": "float16",
+    "zero_point": 0,
+    "vector_codebook": false
+  },
+  "precision_rules": [
+    {
+      "precision": "ternary",
+      "parameter_patterns": [
+        "lm_head.weight",
+        "model.embed_tokens.weight",
+        "model.layers.*.linear_attn.in_proj_qkv.weight",
+        "model.layers.*.linear_attn.in_proj_z.weight",
+        "model.layers.*.linear_attn.out_proj.weight",
+        "model.layers.*.mlp.down_proj.weight",
+        "model.layers.*.mlp.gate_proj.weight",
+        "model.layers.*.mlp.up_proj.weight",
+        "model.layers.*.self_attn.k_proj.weight",
+        "model.layers.*.self_attn.o_proj.weight",
+        "model.layers.*.self_attn.q_proj.weight",
+        "model.layers.*.self_attn.v_proj.weight"
+      ]
+    },
+    {
+      "precision": "bfloat16",
+      "parameter_patterns": [
+        "model.layers.*.linear_attn.in_proj_a.weight",
+        "model.layers.*.linear_attn.in_proj_b.weight"
+      ]
+    },
+    {
+      "precision": "float32",
+      "parameter_patterns": [
+        "model.layers.*.input_layernorm.weight",
+        "model.layers.*.linear_attn.A_log",
+        "model.layers.*.linear_attn.conv1d.weight",
+        "model.layers.*.linear_attn.dt_bias",
+        "model.layers.*.linear_attn.norm.weight",
+        "model.layers.*.post_attention_layernorm.weight",
+        "model.layers.*.self_attn.k_norm.weight",
+        "model.layers.*.self_attn.q_norm.weight",
+        "model.norm.weight"
+      ]
+    }
+  ],
+  "unmatched_parameter_policy": "error",
+  "reference_tensor_counts": {
+    "ternary": 402,
+    "float32": 353,
+    "bfloat16": 96
+  },
+  "reference_parameter_counts": {
+    "ternary": 26869760000,
+    "float32": 2645504,
+    "bfloat16": 23592960
+  },
+  "rotation": {
+    "reference_required": true,
+    "kind": "normalized-sylvester-walsh-hadamard",
+    "block_size": 1024,
+    "axis": "input-last-dimension",
+    "sign_mode": "explicit_fixed",
+    "runtime_activation_transform_required": true,
+    "folded_weight_count": 401,
+    "inverse_embedding_count": 1,
+    "implementation_status": "not_implemented",
+    "npu_support": "unverified"
+  },
+  "storage": {
+    "reference_pq2_0": {
+      "weights_per_block": 128,
+      "bytes_per_block": 34,
+      "bits_per_weight": 2.125
+    },
+    "reference_ptq1_0": {
+      "weights_per_block": 128,
+      "bytes_per_block": 28,
+      "bits_per_weight": 1.75
+    },
+    "npu_packing": "not_selected"
+  },
+  "activation_dtype": "not_selected",
+  "npu_compute_dtype": "not_selected",
+  "training_recipe": "not_claimed_to_reproduce_bonsai_training"
+}
